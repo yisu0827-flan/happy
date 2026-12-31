@@ -1,0 +1,10 @@
+const C='app-ce3ab62200',F='fonts',P='pack.bin?v=736971a9dc',SHELL=['./','index.html','manifest.webmanifest','icon-192.png',P];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('app-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+const net=(r,key)=>fetch(r).then(async x=>{if(x.ok){const y=x.clone();(await caches.open(C)).put(key||r,y)}return x}).catch(()=>caches.match(key||r).then(x=>x||Response.error()));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;
+if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return e.respondWith(caches.open(F).then(async c=>await c.match(r)||fetch(r).then(x=>{if(x.ok||x.type==='opaque')c.put(r,x.clone());return x})));
+if(u.origin!==location.origin)return;
+if(r.mode==='navigate')return e.respondWith(net(r,'./'));
+if(u.pathname.endsWith('/posts.json'))return e.respondWith(net(r,'posts.json'));
+e.respondWith(caches.match(r).then(x=>x||fetch(r)))});
